@@ -246,6 +246,8 @@ textarea.script[disabled] { opacity: .6; }
   display: inline-flex; align-items: center; justify-content: center; cursor: pointer; color: var(--text);
 }
 .vr-play:hover { border-color: var(--accent); color: var(--accent); }
+.vr-play svg { width: 16px; height: 16px; }
+.picker-preview svg { width: 20px; height: 20px; flex: none; }
 .picker-empty { padding: var(--sp-8); text-align: center; color: var(--text-muted); }
 
 .picker-preview {
