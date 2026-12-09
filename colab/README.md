@@ -11,6 +11,11 @@ VoiceStudio backend 127.0.0.1:3900          node app/serve.mjs :3930
    ↑ cloudflared quick tunnel ↑  ← HTTPS ←  browser ?api=<tunnel-url>
 ```
 
+Two clones land on the VM: your app repo (public) and the upstream
+`VoiceStudio` backend (git-ignored in your repo, so the notebook clones it
+from `VoiceStudio-Labs/VoiceStudio` pinned to the same commit as the local
+mirror, then symlinks it to `app-voice/VoiceStudio`).
+
 ## One-time setup
 
 1. **voice.zip to Google Drive** — upload the existing `voice.zip`
