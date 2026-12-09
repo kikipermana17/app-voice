@@ -52,12 +52,14 @@ button { font: inherit; color: inherit; }
 .center {
   display: flex; flex-direction: column;
   padding: var(--sp-6) var(--sp-8);
-  overflow-y: auto;
+  min-width: 480px;
 }
 .center-head h1 {
   font-size: var(--fs-20); font-weight: 600; margin: 0 0 var(--sp-6);
 }
-.center { min-width: 480px; }
+/* blocks scroll in their own region; the generate bar sits below it,
+   outside the scroller — content can never pass under it */
+.scroll-area { flex: 1; min-height: 0; overflow-y: auto; }
 
 .panel {
   background: var(--surface);
@@ -110,8 +112,6 @@ input[type="range"] { accent-color: var(--accent); width: 100%; }
 
 /* ── blocks / editor ───────────────────────────────────── */
 .blocks { display: flex; flex-direction: column; gap: var(--sp-4); }
-/* keep blocks clear of the sticky generate bar on focus-driven scrolls */
-.block { scroll-margin-bottom: 84px; }
 .block {
   background: var(--surface);
   border: 1px solid var(--border);
@@ -191,9 +191,8 @@ textarea.script[disabled] { opacity: .6; }
 .btn-dashed[disabled] { opacity: .5; cursor: default; }
 
 .gen-bar {
-  margin-top: auto; display: flex; align-items: center; gap: var(--sp-3);
-  padding: var(--sp-3) 0 0; position: sticky; bottom: 0; background: var(--bg);
-  border-top: 1px solid var(--border); min-height: 64px;
+  display: flex; align-items: center; gap: var(--sp-3);
+  padding: var(--sp-3) 0 0; border-top: 1px solid var(--border); min-height: 64px;
 }
 .render-status { flex: 1; font-size: var(--fs-13); color: var(--text-muted); }
 .render-status .err { color: var(--danger); }
