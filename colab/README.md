@@ -13,11 +13,9 @@ VoiceStudio backend 127.0.0.1:3900          node app/serve.mjs :3930
 
 ## One-time setup
 
-1. **Colab secrets** — notebook left panel (key icon) → add secret
-   `GITHUB_TOKEN` = GitHub PAT with read access to the private repo.
-2. **voice.zip to Google Drive** — upload the existing `voice.zip`
+1. **voice.zip to Google Drive** — upload the existing `voice.zip`
    (repo root, 94 voice folders) to My Drive root.
-3. Weights (~5 GB) and the profiles database persist on Drive via
+2. Weights (~5 GB) and the profiles database persist on Drive via
    `HF_HOME` / `OMNIVOICE_DATA_DIR` — downloaded/created once, reused
    by every later session.
 
