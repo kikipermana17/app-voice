@@ -1,7 +1,21 @@
 // language: JavaScript, file: app/js/api.js
 // Single backend call. Callers MUST run these sequentially — the backend's
-// CPU worker pool has one worker; parallel calls queue into 503 saturation.
-const BASE = "http://127.0.0.1:3900";
+// worker pool has one generate worker; parallel calls queue into 503 saturation.
+// BASE: local backend by default; a Colab GPU backend overrides it via
+// ?api=<tunnel-url> (persisted to localStorage) — auth.py grants the loopback
+// principal to the tunnel's local proxy, so no key header is needed.
+function resolveBase() {
+  if (typeof location === "undefined") return "http://127.0.0.1:3900"; // node (selftest)
+  const override = new URLSearchParams(location.search).get("api");
+  if (override) {
+    const url = override.startsWith("http") ? override : `https://${override}`;
+    localStorage.setItem("api-base", url);
+    return url;
+  }
+  return localStorage.getItem("api-base") || "http://127.0.0.1:3900";
+}
+
+const BASE = resolveBase();
 
 export class ApiError extends Error {
   constructor(status, message) {
