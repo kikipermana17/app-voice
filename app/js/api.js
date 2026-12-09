@@ -15,7 +15,21 @@ function resolveBase() {
   return localStorage.getItem("api-base") || "http://127.0.0.1:3900";
 }
 
+// Remote (tunnel) backend: uvicorn rewrites the client IP from X-Forwarded-For,
+// so auth.py sees an anonymous peer — requests must carry the backend's
+// OMNIVOICE_API_KEY as a Bearer token. Supplied once via ?key= and persisted.
+function resolveKey() {
+  if (typeof location === "undefined") return ""; // node (selftest)
+  const override = new URLSearchParams(location.search).get("key");
+  if (override) {
+    localStorage.setItem("api-key", override);
+    return override;
+  }
+  return localStorage.getItem("api-key") || "";
+}
+
 const BASE = resolveBase();
+const KEY = resolveKey();
 
 export class ApiError extends Error {
   constructor(status, message) {
@@ -36,9 +50,11 @@ export async function generateSegment({ voice, input, instruct, speed, seed }) {
     response_format: "wav",
   };
   if (instruct) payload.instruct = instruct;
+  const headers = { "content-type": "application/json" };
+  if (KEY) headers.authorization = `Bearer ${KEY}`;
   const res = await fetch(`${BASE}/v1/audio/speech`, {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers,
     body: JSON.stringify(payload),
   });
   if (!res.ok) {
@@ -52,11 +68,15 @@ export async function generateSegment({ voice, input, instruct, speed, seed }) {
   return res.arrayBuffer();
 }
 
-export async function backendHealthy() {
+// "ok" | "nokey" (401: backend up, key missing/wrong) | "off" (unreachable).
+export async function backendStatus() {
   try {
-    const res = await fetch(`${BASE}/.well-known/voicestudio-speech`, { signal: AbortSignal.timeout(5000) });
-    return res.ok;
+    const headers = {};
+    if (KEY) headers.authorization = `Bearer ${KEY}`;
+    const res = await fetch(`${BASE}/.well-known/voicestudio-speech`, { headers, signal: AbortSignal.timeout(5000) });
+    if (res.ok) return "ok";
+    return res.status === 401 ? "nokey" : "off";
   } catch {
-    return false;
+    return "off";
   }
 }

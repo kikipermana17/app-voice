@@ -7,7 +7,7 @@ import { initEditor, renderBlocks, applyVoice } from "./editor.js";
 import { initPicker, openPicker, onUse } from "./picker.js";
 import { initPlayer, showPlayer } from "./player.js";
 import { renderAll } from "./render.js";
-import { backendHealthy } from "./api.js";
+import { backendStatus } from "./api.js";
 import { saveGeneration, listHistory, getGeneration, getAudio, deleteGeneration, fmtRelative } from "./history.js";
 import { icons } from "./icons.js";
 import { escapeHtml } from "./util.js";
@@ -217,9 +217,14 @@ function firstWords(text) {
 (async () => {
   const dot = document.getElementById("backend-dot");
   const status = document.getElementById("backend-status");
-  backendHealthy().then((ok) => {
+  backendStatus().then((st) => {
+    const ok = st === "ok";
     dot.className = ok ? "dot dot-on" : "dot dot-off";
-    status.textContent = ok ? "Connected · VoxCPM2" : "Backend offline";
+    status.textContent = ok
+      ? "Connected · VoxCPM2"
+      : st === "nokey"
+        ? "API key required — reopen app URL with &key="
+        : "Backend offline";
     status.className = ok ? "" : "status-off";
   });
 
