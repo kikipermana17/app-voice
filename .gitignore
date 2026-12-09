@@ -1,0 +1,15 @@
+# secrets
+.env
+
+# third-party clone (upstream repo, update via git pull di folder itu)
+VoiceStudio/
+
+# data voice lokal (hasil fetch ElevenLabs — aset pihak ketiga, tetap lokal)
+voice/
+voices-narration-v4.json
+voice.zip
+
+# runtime
+node_modules/
+outputs/
+*.log
