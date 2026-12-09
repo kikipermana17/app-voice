@@ -84,7 +84,8 @@ export const TAGS = {
 ## Behaviour (invariant)
 
 1. Naskah single-voice tanpa struktur → jalan (backward compatible).
-2. Paste multi-paragraf → auto-split per paragraf kosong → block per paragraf.
+2. Paste multi-paragraf TIDAK di-split — seluruh teks masuk satu block;
+   block baru hanya muncul lewat "Add Speaker".
 3. Multi-voice via block-editor "Add Speaker" — BUKAN parser `NAMA:`.
 4. Tag inline diparse per block → segmen → generate sequential → satu WAV
    final (concat) → diputar + diunduh dari browser.

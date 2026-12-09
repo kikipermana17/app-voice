@@ -1,5 +1,5 @@
 // language: JavaScript, file: app/js/editor.js
-// Script blocks: render, edit, tag insert, tag highlight, paste auto-split.
+// Script blocks: render, edit, tag insert, tag highlight.
 import { state, getBlock, createBlock, nextUnusedVoice, totalChars } from "./state.js";
 import { TOOLBAR_TAGS } from "../config/tags.js";
 import { tagRegex } from "./tags.js";
@@ -92,7 +92,6 @@ function blockEl(block) {
     state.activeBlockId = block.id;
     document.dispatchEvent(new CustomEvent("activeblock", { detail: block.id }));
   });
-  ta.addEventListener("paste", (e) => pasteSplit(e, block));
 
   syncHighlight(hl, ta);
   count.textContent = `${block.text.length} characters`;
@@ -147,29 +146,6 @@ function insertTag(block, tag) {
   ta.setSelectionRange(caret, caret);
   const hl = ta.parentElement.querySelector(".highlight-layer");
   syncHighlight(hl, ta);
-  onChange?.();
-}
-
-// Multi-paragraph paste: split on blank lines into one block per paragraph,
-// all with the same speaker. Single-paragraph paste behaves normally.
-function pasteSplit(e, block) {
-  const text = e.clipboardData?.getData("text/plain");
-  if (!text || !/\n\s*\n/.test(text)) return; // default paste
-  e.preventDefault();
-  const paragraphs = text.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
-  if (paragraphs.length === 0) return;
-  const ta = e.currentTarget;
-  const pos = ta.selectionStart;
-  const first = paragraphs[0];
-  ta.setRangeText(first, pos, ta.selectionEnd, "end");
-  block.text = ta.value;
-  for (const p of paragraphs.slice(1)) {
-    // continuation blocks keep the same speaker as the block pasted into
-    createBlock({ profile_id: block.profile_id, name: block.name }, p);
-  }
-  renderBlocks();
-  const hl = ta.parentElement?.querySelector(".highlight-layer");
-  if (hl) syncHighlight(hl, ta);
   onChange?.();
 }
 

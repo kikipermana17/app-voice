@@ -86,7 +86,8 @@ plan/invariant repo ini, plan/invariant MENANG.
   backward compatible dengan naskah lama pemilik repo.
 - Multi-voice via block-editor "Add Speaker" (voice selector per block),
   BUKAN parser `NAMA:` — keputusan final Manuel.
-- Paste naskah multi-paragraf = auto-split per paragraf kosong.
+- Paste naskah multi-paragraf TIDAK di-split — tetap satu block/speaker;
+  block baru hanya dari tombol "Add Speaker".
 - Tag ekspresi = vocab bebas di `app/config/tags.js`, mapping
   `(tag → instruct, speed)` editable tanpa ubah kode lain.
 - Voice model tidak pernah didownload dari cloud saat generate —
