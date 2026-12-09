@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Voice App</title>
+  <link rel="stylesheet" href="/app/styles/tokens.css" />
+  <link rel="stylesheet" href="/app/styles/app.css" />
+</head>
+<body>
+  <div class="app">
+    <nav class="sidebar" aria-label="App">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true"></div>
+        <div class="brand-name">Voice App</div>
+        <div class="brand-sub">Local TTS studio</div>
+      </div>
+      <ul class="nav">
+        <li><a href="/" aria-current="page">Text to Speech</a></li>
+      </ul>
+      <div class="sidebar-foot">
+        <span id="backend-dot" class="dot dot-off" aria-hidden="true"></span>
+        <span id="backend-status" class="status-off">Connecting…</span>
+      </div>
+    </nav>
+
+    <main class="center">
+      <header class="center-head">
+        <h1>Text to Speech</h1>
+      </header>
+      <section id="blocks" class="blocks" aria-label="Script blocks"></section>
+      <div class="add-speaker-row">
+        <button id="add-speaker" class="btn btn-dashed" type="button">+ Add speaker</button>
+      </div>
+      <footer class="gen-bar">
+        <span id="char-count" class="char-count" aria-live="off">0 characters</span>
+        <span id="render-status" class="render-status" aria-live="polite"></span>
+        <button id="generate" class="btn btn-primary" type="button">Generate speech</button>
+      </footer>
+    </main>
+
+    <aside class="panel" aria-label="Settings">
+      <div class="panel-tabs" role="tablist">
+        <button class="tab tab-active" type="button" aria-selected="true">Settings</button>
+        <button class="tab" type="button" disabled title="Coming soon">History</button>
+      </div>
+      <div class="panel-body">
+        <div class="row row-voice">
+          <span class="row-label">Voice</span>
+          <span id="panel-voice"></span>
+        </div>
+        <div class="row">
+          <span class="row-label">Model</span>
+          <span class="row-value">VoxCPM2 · Indonesian</span>
+        </div>
+        <div class="row row-slider">
+          <label class="row-label" for="speed">Speed</label>
+          <input id="speed" type="range" min="0.7" max="1.2" step="0.05" value="1" />
+          <output id="speed-out" for="speed">1.00</output>
+        </div>
+        <div class="row row-slider">
+          <label class="row-label" for="gap">Pause between blocks</label>
+          <input id="gap" type="range" min="0" max="1000" step="50" value="300" />
+          <output id="gap-out" for="gap">300 ms</output>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <div id="player" class="player player-hidden" role="region" aria-label="Player">
+    <div class="player-info">
+      <span id="player-title" class="player-title"></span>
+    </div>
+    <div class="player-controls">
+      <button id="pl-back" class="btn-icon" type="button" aria-label="Back 10 seconds"></button>
+      <button id="pl-play" class="btn-icon btn-play" type="button" aria-label="Play"></button>
+      <button id="pl-fwd" class="btn-icon" type="button" aria-label="Forward 10 seconds"></button>
+    </div>
+    <div class="player-track">
+      <span id="pl-cur" class="pl-time">0:00</span>
+      <input id="pl-scrub" type="range" min="0" max="1000" value="0" step="1" aria-label="Seek" />
+      <span id="pl-dur" class="pl-time">0:00</span>
+    </div>
+    <div class="player-actions">
+      <a id="pl-download" class="btn-icon" download="speech.wav" aria-label="Download WAV"></a>
+      <button id="pl-collapse" class="btn-icon" type="button" aria-label="Collapse player"></button>
+    </div>
+  </div>
+
+  <div id="picker-backdrop" class="modal-backdrop modal-hidden">
+    <div id="picker" class="modal" role="dialog" aria-modal="true" aria-label="Choose a voice">
+      <div class="picker-top">
+        <input id="picker-search" type="search" placeholder="Search voices…" aria-label="Search voices" />
+      </div>
+      <div id="picker-filters" class="picker-filters" role="group" aria-label="Filters"></div>
+      <div id="picker-list" class="picker-list" role="listbox" aria-label="Voices"></div>
+      <div id="picker-preview" class="picker-preview preview-hidden"></div>
+    </div>
+  </div>
+
+  <script type="module" src="/app/js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,31 @@
+feature,area,priority,original,clone,notes
+app shell + nav minimal,layout,must,yes,,sidebar tipis identitas app
+block editor per speaker,editor,must,yes,,Add Speaker; bukan parser NAMA:
+tag inline [tag] di teks,editor,must,yes,,highlight warna di editor
+tag toolbar insert di kursor,editor,must,yes,,vocab dari tags.js
+tag → (instruct speed) mapping,editor,must,yes,,app/config/tags.js editable
+paste auto-split per paragraf,editor,must,yes,,split saat paste
+naskah single-voice jalan,editor,must,yes,,backward compatible
+voice selector modal + search,voice,must,yes,,94 voice dari katalog
+filter voice (gender use_case),voice,must,yes,,dari voices-narration-v4.json
+preview voice mp3,voice,must,yes,,voice/<folder>/preview.mp3 lokal
+settings panel (speed gap antar-block),settings,must,yes,,VoxCPM2 fix tampil
+generate per segmen via /v1/audio/speech,backend,must,yes,,instruct+speed
+concat WAV satu audio final,backend,must,yes,,PCM concat di browser
+bottom player play/scrub/time,player,must,yes,
+download WAV,player,must,yes,
+error state per segmen,editor,must,yes,,retry segmen gagal
+dark theme design system,design,must,yes,,tokens kontras
+progress render per segmen,editor,should,yes,,CPU lokal lambat
+tag highlight oranye,editor,should,yes,
+voice chip avatar gradient,voice,should,yes,,deterministik dari nama
+char count footer,editor,could,yes,
+prompt pills empty state,editor,could,no,tidak diminta
+auto-tag,editor,could,no,non-goal
+model selector multi-model,settings,could,no,VoxCPM2 fix
+stability/similarity sliders,settings,could,no,tidak ada padanan VoxCPM2
+takes multi-generation + regenerate,player,could,no,F3 regenerasi segmen
+history localStorage,history,could,no,F3
+share,player,could,no,pemakaian pribadi
+credits ring,layout,could,no,tanpa akun
+search palette cmd-k,layout,could,no,non-goal
