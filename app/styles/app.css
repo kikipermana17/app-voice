@@ -110,6 +110,8 @@ input[type="range"] { accent-color: var(--accent); width: 100%; }
 
 /* ── blocks / editor ───────────────────────────────────── */
 .blocks { display: flex; flex-direction: column; gap: var(--sp-4); }
+/* keep blocks clear of the sticky generate bar on focus-driven scrolls */
+.block { scroll-margin-bottom: 84px; }
 .block {
   background: var(--surface);
   border: 1px solid var(--border);

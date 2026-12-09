@@ -17,8 +17,11 @@ export function initEditor({ pickVoice, change }) {
   els.blocks = document.getElementById("blocks");
   els.add = document.getElementById("add-speaker");
   els.add.addEventListener("click", () => {
-    createBlock(nextUnusedVoice());
+    const block = createBlock(nextUnusedVoice());
     renderBlocks();
+    // land the new form mid-viewport, clear of the sticky generate bar
+    els.blocks.querySelector(`[data-id="${block.id}"]`)
+      ?.scrollIntoView({ block: "center", behavior: "smooth" });
   });
 }
 
