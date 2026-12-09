@@ -8,6 +8,7 @@ export const state = {
   speed: 1.0,   // global speed for untagged segments
   gapMs: 300,   // silence between blocks
   seed: 42,     // fixed seed → reproducible renders
+  settings: { stability: 50, similarity: 50 }, // → guidance_scale / num_step (see render.js deriveKnobs)
   rendering: false,
   activeBlockId: null, // block whose voice the right panel shows
 };

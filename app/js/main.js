@@ -17,6 +17,10 @@ const statusEl = document.getElementById("render-status");
 const charEl = document.getElementById("char-count");
 const speedInput = document.getElementById("speed");
 const speedOut = document.getElementById("speed-out");
+const stabilityInput = document.getElementById("stability");
+const stabilityOut = document.getElementById("stability-out");
+const similarityInput = document.getElementById("similarity");
+const similarityOut = document.getElementById("similarity-out");
 const gapInput = document.getElementById("gap");
 const gapOut = document.getElementById("gap-out");
 const seedInput = document.getElementById("seed");
@@ -45,6 +49,14 @@ document.addEventListener("activeblock", renderPanelVoice);
 speedInput.addEventListener("input", () => {
   state.speed = Number(speedInput.value);
   speedOut.value = Number(speedInput.value).toFixed(2);
+});
+stabilityInput.addEventListener("input", () => {
+  state.settings.stability = Number(stabilityInput.value);
+  stabilityOut.value = stabilityInput.value;
+});
+similarityInput.addEventListener("input", () => {
+  state.settings.similarity = Number(similarityInput.value);
+  similarityOut.value = similarityInput.value;
 });
 gapInput.addEventListener("input", () => {
   state.gapMs = Number(gapInput.value);
@@ -85,6 +97,7 @@ async function generate() {
       speed: state.speed,
       gapMs: state.gapMs,
       seed: state.seed,
+      settings: state.settings,
       results,
       onProgress: (done, total, job, phase) => {
         lastTotal = total;
@@ -108,7 +121,8 @@ async function generate() {
       speed: state.speed,
       gapMs: state.gapMs,
       seed: state.seed,
-      audioBlob: new Blob([buffer], { type: "audio/wav" }),
+      settings: { ...state.settings },
+      audioBlob: buffer,
     })
       .then(renderHistoryList)
       .catch((err) => console.warn("history save failed:", err?.message));
@@ -192,14 +206,22 @@ async function restoreGeneration(id) {
   state.speed = g.speed;
   state.gapMs = g.gapMs;
   state.seed = g.seed;
+  state.settings = {
+    stability: g.settings?.stability ?? 50,
+    similarity: g.settings?.similarity ?? 50,
+  };
   speedInput.value = String(g.speed);
   speedOut.value = g.speed.toFixed(2);
   gapInput.value = String(g.gapMs);
   gapOut.value = `${g.gapMs} ms`;
   seedInput.value = String(g.seed);
+  stabilityInput.value = String(state.settings.stability);
+  stabilityOut.value = String(state.settings.stability);
+  similarityInput.value = String(state.settings.similarity);
+  similarityOut.value = String(state.settings.similarity);
   renderBlocks();
   const blob = await getAudio(id);
-  if (blob) showPlayer(await blob.arrayBuffer(), g.title);
+  if (blob) showPlayer(blob, g.title);
   setTab("settings");
 }
 

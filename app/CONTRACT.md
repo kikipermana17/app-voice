@@ -27,22 +27,44 @@ Request JSON:
   "instruct": "<arah penyerahan, opsional>",
   "language": "id",
   "speed": 1.0,
-  "response_format": "wav"
+  "guidance_scale": 2.5,
+  "num_step": 20,
+  "response_format": "mp3"
 }
 ```
 
 Response:
-- 200 → body = bytes WAV (PCM 16-bit, mono, sample rate konsisten per engine)
+- 200 → body = bytes MP3 (MPEG-1 Layer III, mono, 48 kHz, 128 kbps CBR —
+  encode oleh ffmpeg lame di backend; rate mengikuti rate engine, bukan
+  44.1 kHz seperti ElevenLabs)
 - 4xx/5xx → JSON `{"error": {"message": string}}`
 
 Aturan pemakaian (dari reversal VoiceStudio + spike F0):
 - `instruct` HANYA lewat route ini — route `/elevenlabs` tidak meloloskannya.
 - Satu worker di pool CPU: app WAJIB generate **sequential** (satu segmen
   selesai sebelum segmen berikut dikirim). Parallel = 503 pool saturation.
-- Durasi realistis per segmen: menit (CPU lokal). Browser fetch tidak punya
-  timeout default — biarkan menggantung sampai server menjawab.
+- Durasi realistis per segmen: detik-an di GPU Colab, menit di CPU lokal.
+  Browser fetch tidak punya timeout default — biarkan menggantung sampai
+  server menjawab.
 - Speed efektif per segmen = TAGS speed × global speed slider? TIDAK —
   speed per segmen diambil dari mapping tag; tanpa tag = speed slider global.
+- MP3 adalah frame stream: concat final = sambung byte segmen + frame
+  silence MPEG valid (`app/js/mp3.js`) untuk jeda antar-block. Tanpa
+  encoder di browser.
+
+### Voice settings (mapping ElevenLabs → VoxCPM2)
+
+Panel Settings punya slider Stability dan Similarity (0–100, default 50) —
+label ala ElevenLabs, di belakang map ke knob asli VoxCPM2 di
+`render.js deriveKnobs()`:
+
+| Slider | Rentang | Map ke |
+|---|---|---|
+| Stability | 0–100 | `guidance_scale` 1.0–4.0 (default 50 → 2.5) |
+| Similarity | 0–100 | `num_step` 8–32 (default 50 → 20) |
+
+Nilai slider masuk job key (cache): geser slider = semua segmen dirender
+ulang.
 
 ### Static data (serve dari repo root)
 
@@ -76,8 +98,8 @@ export const TAGS = {
 | `app/config/tags.js` | vocab + mapping (editable, tanpa kode lain berubah) |
 | `app/api.js` | `generateSegment(seg, voiceId)` → `ArrayBuffer`; throw `ApiError{status, message}`; sequential oleh pemanggil |
 | `app/tags.js` | `parseSegments(text)` → `[{text, tag?, instruct?, speed?}]`; regex dari tags.js |
-| `app/wav.js` | `concatWav(buffers[])` → `ArrayBuffer`; assert header sama (channels/rate/bits), gagal jelas kalau beda |
-| `app/render.js` | blocks → segments → sequential generate → concat → `Blob` final; progress callback `(done, total, currentLabel)` |
+| `app/mp3.js` | `silenceMp3(ms)` → frame MPEG silence; concat = byte-level (Blob parts) |
+| `app/render.js` | blocks → segments → sequential generate → concat MP3 → `Blob` final (audio/mpeg); progress callback `(done, total, currentLabel)` |
 | `app/state.js` | blocks + speaker + speed global; persist localStorage (F3) |
 | `app/ui/*.js` | render DOM; tidak memanggil api/render langsung — lewat state + events |
 

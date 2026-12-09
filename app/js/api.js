@@ -39,7 +39,8 @@ export class ApiError extends Error {
 }
 
 // Generate one segment. `instruct` only works on this route (never /elevenlabs).
-export async function generateSegment({ voice, input, instruct, speed, seed }) {
+// Output is MP3 (MPEG-1 L3 mono 48 kHz 128 kbps CBR — backend ffmpeg lame).
+export async function generateSegment({ voice, input, instruct, speed, seed, guidance_scale, num_step }) {
   const payload = {
     model: "voxcpm2",
     voice,
@@ -47,8 +48,10 @@ export async function generateSegment({ voice, input, instruct, speed, seed }) {
     language: "id",
     speed,
     seed,
-    response_format: "wav",
+    response_format: "mp3",
   };
+  if (guidance_scale) payload.guidance_scale = guidance_scale;
+  if (num_step) payload.num_step = num_step;
   if (instruct) payload.instruct = instruct;
   const headers = { "content-type": "application/json" };
   if (KEY) headers.authorization = `Bearer ${KEY}`;

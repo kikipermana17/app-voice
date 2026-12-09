@@ -34,9 +34,11 @@ export function initPlayer() {
   });
 }
 
-export function showPlayer(wavBuffer, title) {
+// `blob` carries its own type: audio/mpeg for new renders, audio/wav for
+// generations saved before the MP3 switch.
+export function showPlayer(blob, title) {
   if (url) URL.revokeObjectURL(url);
-  url = URL.createObjectURL(new Blob([wavBuffer], { type: "audio/wav" }));
+  url = URL.createObjectURL(blob);
   if (audio) audio.pause();
   audio = new Audio(url);
   audio.addEventListener("timeupdate", () => {

@@ -1,15 +1,16 @@
 // language: JavaScript, file: app/js/render.js
 // Render pipeline: blocks -> per-segment jobs -> sequential backend calls ->
-// concatenated single WAV. Job keys hash the full request, so "Regenerate"
-// after editing one block re-renders only the changed segments — unchanged
-// segments come back from the results cache instantly.
+// one MP3 Blob (byte-level frame concat, silence frames for block gaps).
+// Job keys hash the full request, so "Regenerate" after editing one block
+// re-renders only the changed segments — unchanged segments come back from
+// the results cache instantly.
 import { parseSegments } from "./tags.js";
 import { generateSegment } from "./api.js";
-import { concatWav, makeSilence, wavInfo } from "./wav.js";
+import { silenceMp3 } from "./mp3.js";
 
 // FNV-1a — deterministic, cheap, good enough for a cache key.
-export function jobHash(voice, input, instruct, speed, seed) {
-  const s = `${voice}|${input}|${instruct ?? ""}|${speed}|${seed}`;
+export function jobHash(voice, input, instruct, speed, seed, guidance, steps) {
+  const s = `${voice}|${input}|${instruct ?? ""}|${speed}|${seed}|${guidance}|${steps}`;
   let h = 0x811c9dc5;
   for (let i = 0; i < s.length; i++) {
     h ^= s.charCodeAt(i);
@@ -18,14 +19,27 @@ export function jobHash(voice, input, instruct, speed, seed) {
   return (h >>> 0).toString(16);
 }
 
-export function planJobs(blocks, { globalSpeed, seed }) {
+// ElevenLabs-style labels mapped to real VoxCPM2 knobs:
+// Stability -> guidance_scale (how strictly the engine follows the reference
+// and delivery direction; higher = more consistent delivery).
+// Similarity -> num_step (iterative unmasking steps; higher = closer match
+// to the reference voice). 0-100 sliders, backend-native ranges.
+export function deriveKnobs({ stability, similarity }) {
+  return {
+    guidance_scale: 1 + 3 * (stability / 100), // 1.0..4.0, default 2.5
+    num_step: Math.round(8 + 24 * (similarity / 100)), // 8..32, default 20
+  };
+}
+
+export function planJobs(blocks, { globalSpeed, seed, settings = { stability: 50, similarity: 50 } }) {
+  const { guidance_scale, num_step } = deriveKnobs(settings);
   const jobs = [];
   blocks.forEach((block, bi) => {
     parseSegments(block.text).forEach((seg, si) => {
       const speed = seg.tag ? seg.speed : globalSpeed;
       const instruct = seg.instruct || null;
       jobs.push({
-        key: `${bi}:${si}:${jobHash(block.profile_id, seg.text, instruct, speed, seed)}`,
+        key: `${bi}:${si}:${jobHash(block.profile_id, seg.text, instruct, speed, seed, guidance_scale, num_step)}`,
         blockIdx: bi,
         segIdx: si,
         voice: block.profile_id,
@@ -33,6 +47,8 @@ export function planJobs(blocks, { globalSpeed, seed }) {
         instruct,
         speed,
         seed,
+        guidance_scale,
+        num_step,
         label: `${block.name} — ${seg.tag ? `[${seg.tag}]` : "neutral"}`,
       });
     });
@@ -43,8 +59,9 @@ export function planJobs(blocks, { globalSpeed, seed }) {
 // Render everything; throws on the first failed job with context attached.
 // onProgress(done, total, job, phase) — phase "render" while generating,
 // "concat" once at the end. Cached jobs report job.cached = true.
-export async function renderAll({ blocks, speed, gapMs, seed, results, onProgress }) {
-  const jobs = planJobs(blocks, { globalSpeed: speed, seed });
+// Returns a Blob (audio/mpeg, 48 kHz 128 kbps mono).
+export async function renderAll({ blocks, speed, gapMs, seed, settings, results, onProgress }) {
+  const jobs = planJobs(blocks, { globalSpeed: speed, seed, settings });
   if (jobs.length === 0) throw new Error("Nothing to generate — the script is empty.");
   const buffers = new Map();
   let done = 0;
@@ -68,18 +85,15 @@ export async function renderAll({ blocks, speed, gapMs, seed, results, onProgres
   onProgress(jobs.length, jobs.length, null, "concat");
 
   // Assemble in block order with the pause between blocks.
-  const ordered = [];
+  const parts = [];
   const lastBlockIdx = Math.max(...jobs.map((j) => j.blockIdx));
-  let fmt = null;
   for (const job of jobs) {
-    const buf = buffers.get(job.key);
-    ordered.push(buf);
+    parts.push(buffers.get(job.key));
     if (job.blockIdx !== lastBlockIdx && job.segIdx === lastSegIdxOfBlock(jobs, job.blockIdx) && gapMs > 0) {
-      fmt ||= wavInfo(buf);
-      ordered.push(makeSilence(fmt, gapMs));
+      parts.push(silenceMp3(gapMs));
     }
   }
-  return concatWav(ordered);
+  return new Blob(parts, { type: "audio/mpeg" });
 }
 
 function lastSegIdxOfBlock(jobs, blockIdx) {
