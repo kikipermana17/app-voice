@@ -45,4 +45,18 @@ const otherFmt = { ...fmt, sampleRate: 16000 };
 assert.throws(() => concatWav([a, makeSilence(otherFmt, 50)]), /format mismatch/);
 assert.throws(() => concatWav([]), /no buffers/);
 
-console.log("selftest OK: tags parser + wav concat");
+// ── job keys (regen-single-segment semantics) ──
+import { planJobs, jobHash } from "./render.js";
+assert.equal(jobHash("v", "a", null, 1, 42), jobHash("v", "a", null, 1, 42));
+const mk = (text) => [{ profile_id: "v", name: "V", text }];
+const base = planJobs(mk("Halo"), { globalSpeed: 1, seed: 42 });
+assert.equal(base[0].key, planJobs(mk("Halo"), { globalSpeed: 1, seed: 42 })[0].key); // stable
+assert.notEqual(base[0].key, planJobs(mk("Halo dua"), { globalSpeed: 1, seed: 42 })[0].key); // text edit → new key
+assert.notEqual(base[0].key, planJobs(mk("Halo"), { globalSpeed: 1, seed: 7 })[0].key); // seed edit → new key
+// editing one block leaves the other block's segment key untouched
+const two1 = planJobs([{ profile_id: "a", name: "A", text: "satu" }, { profile_id: "b", name: "B", text: "dua" }], { globalSpeed: 1, seed: 42 });
+const two2 = planJobs([{ profile_id: "a", name: "A", text: "satu diubah" }, { profile_id: "b", name: "B", text: "dua" }], { globalSpeed: 1, seed: 42 });
+assert.notEqual(two1[0].key, two2[0].key);
+assert.equal(two1[1].key, two2[1].key);
+
+console.log("selftest OK: tags parser + wav concat + job keys");

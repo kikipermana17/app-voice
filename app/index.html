@@ -41,8 +41,8 @@
 
     <aside class="panel" aria-label="Settings">
       <div class="panel-tabs" role="tablist">
-        <button class="tab tab-active" type="button" aria-selected="true">Settings</button>
-        <button class="tab" type="button" disabled title="Coming soon">History</button>
+        <button id="tab-settings" class="tab tab-active" type="button" aria-selected="true">Settings</button>
+        <button id="tab-history" class="tab" type="button" aria-selected="false">History</button>
       </div>
       <div class="panel-body">
         <div class="row row-voice">
@@ -63,6 +63,14 @@
           <input id="gap" type="range" min="0" max="1000" step="50" value="300" />
           <output id="gap-out" for="gap">300 ms</output>
         </div>
+        <div class="row row-slider">
+          <label class="row-label" for="seed">Seed</label>
+          <input id="seed" class="seed-input" type="number" min="0" max="4294967295" step="1" value="42" />
+          <span class="seed-hint">fixed = reproducible</span>
+        </div>
+      </div>
+      <div id="history-body" class="history-body history-hidden">
+        <div id="history-list" class="history-list" aria-label="Generation history"></div>
       </div>
     </aside>
   </div>

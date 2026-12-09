@@ -7,6 +7,7 @@ export const state = {
   blocks: [],   // [{id, profile_id, name, text}]
   speed: 1.0,   // global speed for untagged segments
   gapMs: 300,   // silence between blocks
+  seed: 42,     // fixed seed → reproducible renders
   rendering: false,
   activeBlockId: null, // block whose voice the right panel shows
 };
@@ -21,6 +22,14 @@ export function createBlock(voice, text = "") {
 export function nextUnusedVoice() {
   const used = new Set(state.blocks.map((b) => b.profile_id));
   return state.voices.find((v) => !used.has(v.profile_id)) || state.voices[0];
+}
+
+// Rebuild blocks from a history snapshot, ids from the same counter as
+// createBlock so they can never collide.
+export function restoreBlocks(snapshots) {
+  state.blocks = snapshots.map((b) => ({ id: nextId++, ...b }));
+  state.activeBlockId = state.blocks[0]?.id ?? null;
+  return state.blocks;
 }
 
 export function getBlock(id) {

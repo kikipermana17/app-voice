@@ -4,6 +4,7 @@
 import { state } from "./state.js";
 import { avatarData } from "./voices.js";
 import { icons } from "./icons.js";
+import { escapeHtml, fmtTime } from "./util.js";
 
 let audio = null;   // preview <audio>
 let onPick = null;
@@ -182,14 +183,4 @@ function stopPreview() {
     audio.src = "";
     audio = null;
   }
-}
-
-function fmtTime(s) {
-  const m = Math.floor(s / 60);
-  const sec = Math.floor(s % 60);
-  return `${m}:${String(sec).padStart(2, "0")}`;
-}
-
-function escapeHtml(s) {
-  return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 }

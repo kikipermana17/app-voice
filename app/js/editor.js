@@ -5,6 +5,7 @@ import { TOOLBAR_TAGS } from "../config/tags.js";
 import { tagRegex } from "./tags.js";
 import { avatarData } from "./voices.js";
 import { icons } from "./icons.js";
+import { escapeHtml } from "./util.js";
 
 const els = {};
 let onPickVoice = null; // (blockId) => void — set by main
@@ -163,7 +164,8 @@ function pasteSplit(e, block) {
   ta.setRangeText(first, pos, ta.selectionEnd, "end");
   block.text = ta.value;
   for (const p of paragraphs.slice(1)) {
-    createBlock({ ...nextUnusedVoiceForClone(block) }, p);
+    // continuation blocks keep the same speaker as the block pasted into
+    createBlock({ profile_id: block.profile_id, name: block.name }, p);
   }
   renderBlocks();
   const hl = ta.parentElement?.querySelector(".highlight-layer");
@@ -171,19 +173,10 @@ function pasteSplit(e, block) {
   onChange?.();
 }
 
-// Continuation blocks keep the same speaker as the block they were pasted into.
-function nextUnusedVoiceForClone(block) {
-  return { profile_id: block.profile_id, name: block.name };
-}
-
 function syncHighlight(hl, ta) {
   const html = escapeHtml(ta.value).replace(tagRegex(), (m) => `<span class="hl-tag">${m}</span>`);
   // trailing newline needs a visible line to keep heights in sync
   hl.innerHTML = html + (html.endsWith("\n") ? "​" : "");
-}
-
-function escapeHtml(s) {
-  return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 }
 
 // Voice changed from the picker: update the block and re-render.

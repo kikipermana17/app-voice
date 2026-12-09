@@ -24,8 +24,9 @@ prompt pills empty state,editor,could,no,tidak diminta
 auto-tag,editor,could,no,non-goal
 model selector multi-model,settings,could,no,VoxCPM2 fix
 stability/similarity sliders,settings,could,no,tidak ada padanan VoxCPM2
-takes multi-generation + regenerate,player,could,no,F3 regenerasi segmen
-history localStorage,history,could,no,F3
+takes multi-generation + regenerate,player,could,yes,,regenerate = cache-aware; hanya segmen berubah yang render ulang
+history localStorage,history,could,yes,,IndexedDB (meta + audio store terpisah), cap 20, restore penuh
+seed reproducible,settings,could,yes,,seed di request body; job key sensitif seed
 share,player,could,no,pemakaian pribadi
 credits ring,layout,could,no,tanpa akun
 search palette cmd-k,layout,could,no,non-goal

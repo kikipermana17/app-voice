@@ -54,3 +54,29 @@ on CPU. Final WAV verified from the browser blob: RIFF/WAVE, PCM 16-bit mono
 
 Not yet exercised live: retry-after-failed-segment path (results cache logic
 is in render.js but no segment failed during the run), collapsed player state.
+
+## F3 (polish)
+
+Features:
+- History — IndexedDB `voice-app` v2, stores `meta` + `audio` (separate, so
+  listing never reads blobs), cap 20 oldest-out, History tab in the panel,
+  restore (blocks + speed + gap + seed + player + title), delete per row.
+- Regenerate-single-segment — job keys now FNV-1a hash the full request
+  (voice + input + instruct + speed + seed); "Regenerate speech" re-renders
+  only changed segments, cached ones report "(cached)" instantly.
+- Seed — Settings number input (default 42), sent in the request body
+  (backend SpeechRequest.seed), part of the job key.
+
+Simplification: escapeHtml/fmtTime deduped to util.js, single cache lookup in
+render loop, paste-split inline, restoreBlocks via the id counter.
+
+Testing: replica/test-plan.md all PASS (a few SKIP with reasons),
+replica/bugs.md — 5 bugs found and fixed (BUG-01/02 from F2 session, 05
+id-collision, 03 history blob reads, 04 console noise). Selftest extended
+with job-key cases. Console clean, zero messages.
+
+Verified live render NOT repeated this phase (CPU throttled to ~48 s/it →
+~2 h/segment); cache path + job-key semantics verified without network:
+renderAll with pre-filled results → 3 jobs cached → 1 ms, correct concat
+(55,244 bytes), restore round-trip in the browser.
+

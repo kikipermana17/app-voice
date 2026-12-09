@@ -1,6 +1,7 @@
 // language: JavaScript, file: app/js/player.js
 // Bottom player: play/pause, scrub, skip 10s, download, collapse.
 import { icons } from "./icons.js";
+import { fmtTime } from "./util.js";
 
 const els = {};
 let audio = null;
@@ -65,11 +66,4 @@ function toggle() {
 function setPlaying(playing) {
   els.play.innerHTML = playing ? icons.pause : icons.play;
   els.play.ariaLabel = playing ? "Pause" : "Play";
-}
-
-function fmtTime(s) {
-  if (!Number.isFinite(s)) return "0:00";
-  const m = Math.floor(s / 60);
-  const sec = Math.floor(s % 60);
-  return `${m}:${String(sec).padStart(2, "0")}`;
 }

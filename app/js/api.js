@@ -11,13 +11,14 @@ export class ApiError extends Error {
 }
 
 // Generate one segment. `instruct` only works on this route (never /elevenlabs).
-export async function generateSegment({ voice, input, instruct, speed }) {
+export async function generateSegment({ voice, input, instruct, speed, seed }) {
   const payload = {
     model: "voxcpm2",
     voice,
     input,
     language: "id",
     speed,
+    seed,
     response_format: "wav",
   };
   if (instruct) payload.instruct = instruct;
