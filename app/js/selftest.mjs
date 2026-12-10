@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import { parseSegments, tagRegex } from "./tags.js";
 import { silenceMp3 } from "./mp3.js";
 import { deriveKnobs, planJobs, jobHash } from "./render.js";
+import { engineOf, ENGINES, DEFAULT_ENGINE } from "../config/engines.js";
 
 // ── parser ──
 const segs = parseSegments("Halo [whispering] dunia [tense] bro");
@@ -55,6 +56,34 @@ const hi = deriveKnobs({ stability: 100, similarity: 100 });
 assert.equal(hi.guidance_scale, 4.0);
 assert.equal(hi.num_step, 32);
 
+// ── engine policies (dropdown → payload contract) ──
+assert.equal(DEFAULT_ENGINE, "voxcpm2");
+assert.equal(engineOf("voxcpm2").language, "id");
+assert.equal(engineOf("indextts2").knobs, false);          // no guidance/num_step → must not send
+assert.equal(engineOf("indextts2").language, null);         // no "id" → field omitted
+assert.equal(engineOf("indextts2").instructField, "description"); // emotion prompt, not instruct
+assert.equal(engineOf("omnivoice").instructField, "instruct");
+assert.equal(engineOf("bogus").id, "voxcpm2");              // unknown id falls back safe
+assert.ok(Object.keys(ENGINES).includes("indextts2"));
+
+// model is part of the job key → switching engines re-renders
+const mkE = (text) => [{ profile_id: "v", name: "V", text }];
+const vx = planJobs(mkE("Halo"), { globalSpeed: 1, seed: 42, model: "voxcpm2" });
+const ix = planJobs(mkE("Halo"), { globalSpeed: 1, seed: 42, model: "indextts2" });
+assert.notEqual(vx[0].key, ix[0].key);
+assert.equal(ix[0].model, "indextts2");
+// engine without knobs: knob values are null and nudging the sliders
+// cannot change the key (they are never sent)
+assert.equal(ix[0].guidance_scale, null);
+assert.equal(ix[0].num_step, null);
+const ix2 = planJobs(mkE("Halo"), { globalSpeed: 1, seed: 42, model: "indextts2", settings: { stability: 90, similarity: 90 } });
+assert.equal(ix[0].key, ix2[0].key);
+// engines with knobs: slider changes still invalidate
+const om1 = planJobs(mkE("Halo"), { globalSpeed: 1, seed: 42, model: "omnivoice" });
+const om2 = planJobs(mkE("Halo"), { globalSpeed: 1, seed: 42, model: "omnivoice", settings: { stability: 90, similarity: 50 } });
+assert.notEqual(om1[0].key, om2[0].key);
+assert.equal(om1[0].guidance_scale, 2.5); // knobs flow for knob-capable engines
+
 // ── job keys (regen-single-segment semantics) ──
 assert.equal(jobHash("v", "a", null, 1, 42, 2.5, 20), jobHash("v", "a", null, 1, 42, 2.5, 20));
 const mk = (text) => [{ profile_id: "v", name: "V", text }];
@@ -70,4 +99,4 @@ const two2 = planJobs([{ profile_id: "a", name: "A", text: "satu diubah" }, { pr
 assert.notEqual(two1[0].key, two2[0].key);
 assert.equal(two1[1].key, two2[1].key);
 
-console.log("selftest OK: tags parser + mp3 silence + settings knobs + job keys");
+console.log("selftest OK: tags parser + mp3 silence + settings knobs + engine policies + job keys");

@@ -40,19 +40,27 @@ export class ApiError extends Error {
 
 // Generate one segment. `instruct` only works on this route (never /elevenlabs).
 // Output is MP3 (MPEG-1 L3 mono 48 kHz 128 kbps CBR — backend ffmpeg lame).
-export async function generateSegment({ voice, input, instruct, speed, seed, guidance_scale, num_step }) {
+// The engine catalog decides what may be sent: engines without knob support
+// 400 on guidance_scale/num_step, engines that can't speak "id" 400 on the
+// language field, and IndexTTS2 reads emotion from `description`, not `instruct`.
+import { engineOf } from "../config/engines.js";
+
+export async function generateSegment({ model, voice, input, instruct, speed, seed, guidance_scale, num_step }) {
+  const engine = engineOf(model);
   const payload = {
-    model: "voxcpm2",
+    model: engine.id,
     voice,
     input,
-    language: "id",
     speed,
     seed,
     response_format: "mp3",
   };
-  if (guidance_scale) payload.guidance_scale = guidance_scale;
-  if (num_step) payload.num_step = num_step;
-  if (instruct) payload.instruct = instruct;
+  if (engine.language) payload.language = engine.language;
+  if (engine.knobs) {
+    if (guidance_scale) payload.guidance_scale = guidance_scale;
+    if (num_step) payload.num_step = num_step;
+  }
+  if (instruct && engine.instructField) payload[engine.instructField] = instruct;
   const headers = { "content-type": "application/json" };
   if (KEY) headers.authorization = `Bearer ${KEY}`;
   const res = await fetch(`${BASE}/v1/audio/speech`, {

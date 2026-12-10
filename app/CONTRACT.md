@@ -17,7 +17,7 @@ dimodifikasi) + AGENTS.md.
 
 ### POST http://127.0.0.1:3900/v1/audio/speech
 
-Request JSON:
+Request JSON (VoxCPM2 / OmniVoice):
 
 ```json
 {
@@ -32,6 +32,25 @@ Request JSON:
   "response_format": "mp3"
 }
 ```
+
+Request JSON (IndexTTS2 — beda: tanpa `language` [id tidak didukung,
+engine deteksi sendiri], tanpa `guidance_scale`/`num_step` [ditolak 400],
+emosi lewat `description` [→ emo_text], bukan `instruct` [diabaikan]):
+
+```json
+{
+  "model": "indextts2",
+  "voice": "<profile_id>",
+  "input": "<teks segmen tanpa tag>",
+  "description": "<arah emosi, opsional>",
+  "speed": 1.0,
+  "seed": 42,
+  "response_format": "mp3"
+}
+```
+
+Kebijakan per engine hidup di `app/config/engines.js` — satu-satunya
+tempat yang perlu disentuh saat menambah engine.
 
 Response:
 - 200 → body = bytes MP3 (MPEG-1 Layer III, mono, 48 kHz, 128 kbps CBR —

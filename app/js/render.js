@@ -7,6 +7,7 @@
 import { parseSegments } from "./tags.js";
 import { generateSegment } from "./api.js";
 import { silenceMp3 } from "./mp3.js";
+import { engineOf } from "../config/engines.js";
 
 // FNV-1a — deterministic, cheap, good enough for a cache key.
 export function jobHash(voice, input, instruct, speed, seed, guidance, steps) {
@@ -31,17 +32,22 @@ export function deriveKnobs({ stability, similarity }) {
   };
 }
 
-export function planJobs(blocks, { globalSpeed, seed, settings = { stability: 50, similarity: 50 } }) {
-  const { guidance_scale, num_step } = deriveKnobs(settings);
+export function planJobs(blocks, { globalSpeed, seed, model, settings = { stability: 50, similarity: 50 } }) {
+  const engine = engineOf(model);
+  // Knobs only exist for engines that honor them — on the others they are
+  // never sent, so they must not change the cache key either (nudging a
+  // disabled slider can't invalidate nothing).
+  const { guidance_scale, num_step } = engine.knobs ? deriveKnobs(settings) : { guidance_scale: null, num_step: null };
   const jobs = [];
   blocks.forEach((block, bi) => {
     parseSegments(block.text).forEach((seg, si) => {
       const speed = seg.tag ? seg.speed : globalSpeed;
       const instruct = seg.instruct || null;
       jobs.push({
-        key: `${bi}:${si}:${jobHash(block.profile_id, seg.text, instruct, speed, seed, guidance_scale, num_step)}`,
+        key: `${model}:${bi}:${si}:${jobHash(block.profile_id, seg.text, instruct, speed, seed, guidance_scale, num_step)}`,
         blockIdx: bi,
         segIdx: si,
+        model: engine.id,
         voice: block.profile_id,
         input: seg.text,
         instruct,
@@ -60,8 +66,8 @@ export function planJobs(blocks, { globalSpeed, seed, settings = { stability: 50
 // onProgress(done, total, job, phase) — phase "render" while generating,
 // "concat" once at the end. Cached jobs report job.cached = true.
 // Returns a Blob (audio/mpeg, 48 kHz 128 kbps mono).
-export async function renderAll({ blocks, speed, gapMs, seed, settings, results, onProgress }) {
-  const jobs = planJobs(blocks, { globalSpeed: speed, seed, settings });
+export async function renderAll({ blocks, speed, gapMs, seed, model, settings, results, onProgress }) {
+  const jobs = planJobs(blocks, { globalSpeed: speed, seed, model, settings });
   if (jobs.length === 0) throw new Error("Nothing to generate — the script is empty.");
   const buffers = new Map();
   let done = 0;

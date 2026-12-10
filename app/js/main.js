@@ -8,6 +8,7 @@ import { initPicker, openPicker, onUse } from "./picker.js";
 import { initPlayer, showPlayer } from "./player.js";
 import { renderAll } from "./render.js";
 import { backendStatus } from "./api.js";
+import { ENGINES, DEFAULT_ENGINE, engineOf } from "../config/engines.js";
 import { saveGeneration, listHistory, getGeneration, getAudio, deleteGeneration, fmtRelative } from "./history.js";
 import { icons } from "./icons.js";
 import { escapeHtml } from "./util.js";
@@ -17,6 +18,7 @@ const statusEl = document.getElementById("render-status");
 const charEl = document.getElementById("char-count");
 const speedInput = document.getElementById("speed");
 const speedOut = document.getElementById("speed-out");
+const modelSelect = document.getElementById("model");
 const stabilityInput = document.getElementById("stability");
 const stabilityOut = document.getElementById("stability-out");
 const similarityInput = document.getElementById("similarity");
@@ -46,6 +48,29 @@ initEditor({
 
 document.addEventListener("activeblock", renderPanelVoice);
 
+// Engine dropdown: options from the catalog, sliders disabled for engines
+// without knob support (sending them would be a 400, letting them move
+// would be a lie).
+for (const engine of Object.values(ENGINES)) {
+  const opt = document.createElement("option");
+  opt.value = engine.id;
+  opt.textContent = engine.label;
+  modelSelect.append(opt);
+}
+modelSelect.value = state.model;
+function syncKnobUi() {
+  const knobs = engineOf(state.model).knobs;
+  stabilityInput.disabled = !knobs;
+  similarityInput.disabled = !knobs;
+  const why = " — not supported by this engine";
+  stabilityInput.title = (knobs ? "Higher = more consistent delivery (VoxCPM2 guidance scale)" : "Stability" + why);
+  similarityInput.title = (knobs ? "Higher = closer match to the reference voice (VoxCPM2 unmasking steps)" : "Similarity" + why);
+}
+modelSelect.addEventListener("change", () => {
+  state.model = modelSelect.value;
+  syncKnobUi();
+});
+syncKnobUi();
 speedInput.addEventListener("input", () => {
   state.speed = Number(speedInput.value);
   speedOut.value = Number(speedInput.value).toFixed(2);
@@ -97,6 +122,7 @@ async function generate() {
       speed: state.speed,
       gapMs: state.gapMs,
       seed: state.seed,
+      model: state.model,
       settings: state.settings,
       results,
       onProgress: (done, total, job, phase) => {
@@ -117,6 +143,7 @@ async function generate() {
     showPlayer(buffer, title);
     saveGeneration({
       title,
+      model: state.model,
       blocks: state.blocks.map(({ profile_id, name, text }) => ({ profile_id, name, text })),
       speed: state.speed,
       gapMs: state.gapMs,
@@ -206,10 +233,13 @@ async function restoreGeneration(id) {
   state.speed = g.speed;
   state.gapMs = g.gapMs;
   state.seed = g.seed;
+  state.model = g.model ?? DEFAULT_ENGINE;
   state.settings = {
     stability: g.settings?.stability ?? 50,
     similarity: g.settings?.similarity ?? 50,
   };
+  modelSelect.value = state.model;
+  syncKnobUi();
   speedInput.value = String(g.speed);
   speedOut.value = g.speed.toFixed(2);
   gapInput.value = String(g.gapMs);
