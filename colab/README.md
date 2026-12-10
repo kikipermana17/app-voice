@@ -49,6 +49,20 @@ commit yang sama dengan mirror lokal, lalu di-symlink ke
    tidak pernah berubah; cukup refresh `http://localhost:3930` di sesi
    berikutnya.
 
+## IndexTTS2 (opsional)
+
+Cell "IndexTTS2 (optional engine)" jalan otomatis di Run all, sebelum
+tunnel. Run pertama: clone `index-tts` (tag `v2.5.0`) + download
+checkpoints **~6 GB sekali selamanya** ke Drive (`MyDrive/index-tts`).
+Run berikutnya hanya rebuild venv sidecar Python 3.12 (~4 GB pip install,
+menit-an) + auto-accept lisensi `IndexTeam/IndexTTS-2.5` (persist di
+Drive). Setelah hijau: pilih **IndexTTS2** di dropdown Model app.
+
+Catatan engine: bahasa zh/en/ja/es/ar — **tidak ada Indonesia** (naskah
+Indonesia dibaca dengan akses non-id, engine deteksi skrip sendiri);
+emosi via `description`, slider Stability/Similarity dimatikan otomatis
+(knob ditolak 400). Pindah engine = evict + load ulang model (~menit).
+
 ## Kenapa butuh API key
 
 Route tunnel menulis ulang IP klien dari `X-Forwarded-For` (uvicorn
