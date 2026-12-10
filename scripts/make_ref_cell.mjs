@@ -43,7 +43,7 @@ REFS = {
 ${entries.join("\n")}
 }
 
-profiles = {p['name']: p['id'] for p in requests.get(f'{BASE}/profiles', timeout=15).json()['profiles']}
+profiles = {p['name']: p['id'] for p in requests.get(f'{BASE}/profiles', timeout=15).json()}  # plain list
 for folder, b64 in REFS.items():
     pid = profiles.get(folder)
     if not pid:
